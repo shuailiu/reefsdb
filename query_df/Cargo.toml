@@ -1,0 +1,31 @@
+[package]
+name = "query_df"
+version.workspace = true
+authors.workspace = true
+edition.workspace = true
+license.workspace = true
+
+# query_df is the ONLY crate allowed to depend on DataFusion. It bridges the
+# datafusion-free storage layer (tsdb) to DataFusion. tsdb must never gain a
+# datafusion dependency (see .claude/design/datafusion-integration.md, R1/R4).
+
+[dependencies]
+# Workspace storage / query-language crates (datafusion-free).
+tsdb = { path = "../tsdb" }
+ql = { path = "../ql" }
+models = { path = "../models" }
+
+# DataFusion (re-exports the same crates.io arrow the whole workspace shares
+# after the P0 arrow unification, so tsdb's SchemaRef == the type used here).
+datafusion.workspace = true
+snafu.workspace = true
+futures.workspace = true
+tokio.workspace = true
+async-trait.workspace = true
+tokio-util.workspace = true
+
+
+[dev-dependencies]
+common_util = { path = "../common_util" }
+tempfile = "3"
+tokio = { version = "1", features = ["macros", "rt-multi-thread"] }

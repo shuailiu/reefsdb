@@ -1,0 +1,18 @@
+[package]
+name = "jemalloc_stats"
+version.workspace = true
+authors.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[dependencies]
+snafu = { workspace = true}
+tikv-jemalloc-ctl = { workspace = true, features = ["use_std"] }
+tokio = { workspace = true,features = ["rt", "sync", "time"]}
+
+
+[dev-dependencies]
+tikv-jemallocator = {workspace = true,features = [
+    "unprefixed_malloc_on_supported_platforms",
+] }
+tokio = { workspace = true, features = ["macros", "rt-multi-thread"] }

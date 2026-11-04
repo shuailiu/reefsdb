@@ -1,0 +1,28 @@
+[package]
+name = "query"
+description = "Distributed tracing support within IOx"
+version.workspace = true
+authors.workspace = true
+edition.workspace = true
+license.workspace = true
+
+
+[dependencies]
+arrow = { workspace = true }
+datafusion = { workspace = true }
+futures = { workspace = true }
+chrono = { workspace = true }
+hashbrown = { workspace = true }
+tokio = { workspace = true }
+tokio-stream = { workspace = true }
+async-trait = { workspace = true }
+tracing= { workspace = true }
+metric = { path = "../metric" }
+jemalloc_stats = { path = "../jemalloc_stats" }
+executor = { path = "../executor" }
+trace = { path = "../trace" }
+
+
+
+
+[dev-dependencies]

@@ -1,0 +1,16 @@
+[package]
+name = "coordinator"
+version.workspace = true
+authors.workspace = true
+edition.workspace = true
+publish.workspace = true
+license.workspace = true
+
+[dependencies]
+ql = { path = "../ql" }
+
+
+# Crates.io dependencies
+anyhow = "1.0"
+async-trait = "0.1"
+thiserror = "1.0"

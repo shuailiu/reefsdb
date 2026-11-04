@@ -1,0 +1,58 @@
+[package]
+name = "server"
+version.workspace = true
+authors.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[dependencies]
+# Workspace dependencies
+models = { path = "../../models" }
+tsdb = { path = "../../tsdb" }
+ql = { path = "../../ql" }
+common_util = { path = "../../common_util" }
+config =  { path = "../../config" }
+query_df = { path = "../../query_df" }
+query_executor = { path = "../../query_executor" }
+internal_api = { path = "../../internal_api" }
+query = { path = "../../query" }
+metric = { path = "../../metric" }
+trace = { path = "../../trace" }
+
+# Crates.io dependencies
+snafu = "0.7.0"
+hyper = { version = "1", features = ["full"] }
+hyper-util = { version = "0.1.11", features = ["full"] }
+http-body-util = "0.1.3"
+tokio = { version = "1", features = ["full"] }
+tokio-util = { version = "0.7.3" }
+pretty_env_logger = "0.5"
+bytes = "1"
+serde = { version = "1.0", features = ["derive"] }
+serde_json = "1.0"
+form_urlencoded = "1"
+http = "1"
+futures = "0.3"
+futures-util = { version = "0.3", default-features = false }
+pin-project-lite = "0.2.16"
+tempfile = "3.0.7"
+once_cell = "1.21.3"
+atoi_simd = "0.16.0"
+csv = "1.3.1"
+tracing = "0.1"
+tracing-subscriber = "0.3"
+datafusion.workspace = true
+num_cpus = "1.17.0"
+
+[target.'cfg(not(target_env = "msvc"))'.dependencies]
+tikv-jemallocator = {
+    version = "0.5.4",
+    features = ["unprefixed_malloc_on_supported_platforms"],
+}
+
+[dev-dependencies]
+# Temp shard dirs for the outside-in integration tests (cmd/server/tests/).
+tempfile = "3"
+
+[features]
+slow-trace = ["tsdb/slow-trace"]

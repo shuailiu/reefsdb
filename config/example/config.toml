@@ -1,0 +1,126 @@
+
+# The HTTP server configurations.
+[http]
+# The address to bind the HTTP server: ip:port.
+http_bind_address = ":3000"
+# HTTP request timeout. Set to 0 to disable timeout.
+http_idle_timeout = "0s"
+# HTTP request body limit.
+# Set to 0 to disable limit.
+http_body_limit = "64MB"
+
+[global]
+# The number of threads for the global default runtime.
+# A value of 0 results in 100% of runtime.
+rt_global_workers = 0
+rt_global_blocking_workers = 512
+# The number of threads to execute the runtime for compact operations.
+# A value of 0 results in 50% of runtime.
+rt_compact_workers = 0
+rt_compact_blocking_workers = 512
+
+## The data storage configurations.
+[storage]
+## The working home directory.
+engine_path = ""
+
+# Maximum size (in bytes) a shard’s cache can reach before it starts rejecting writes.
+storage_cache_max_memory_size = 10737418240
+# Size (in bytes) at which the storage engine will snapshot the cache and write it to a TSM file to make more memory available.
+storage_cache_snapshot_memory_size = 26214400
+# Duration at which the storage engine will snapshot the cache and write it to a new TSM file if the shard hasn’t received writes or deletes.
+storage_cache_snapshot_write_cold_duration = "1m0s"
+# Duration at which the storage engine will compact all TSM files in a shard if it hasn’t received writes or deletes.
+storage_compact_full_write_cold_duration = "4h0m0s"
+# Rate limit (in bytes per second) that TSM compactions can write to disk.
+storage_compact_throughput_burst = 50331648
+# Maximum number of full and level compactions that can run concurrently. A value of 0 results in 50% of runtime.GOMAXPROCS(0) used at runtime. Any number greater than zero limits compactions to that value. This setting does not apply to cache snapshotting.
+storage_max_concurrent_compactions = 0
+# Size (in bytes) at which an index write-ahead log (WAL) file will compact into an index file. Lower sizes will cause log files to be compacted more quickly and result in lower heap usage at the expense of write throughput.
+storage_max_index_log_file_size = 1048576
+# Skip field size validation on incoming write requests.
+storage_no_validate_field_size = false
+# Interval of retention policy enforcement checks.
+storage_retention_check_interval = "30m0s"
+# Maximum number of snapshot compactions that can run concurrently across all series partitions in a database.
+storage_series_file_max_concurrent_snapshot_compactions = 0
+# Size of the internal cache used in the TSI index to store previously calculated series results. Cached results are returned quickly rather than needing to be recalculated when a subsequent query with the same tag key/value predicate is executed. Setting this value to 0 will disable the cache and may decrease query performance.
+# This value should only be increased if the set of regularly used tag key/value predicates across all measurements for a database is larger than 100. An increase in cache size may lead to an increase in heap usage.
+storage_series_id_set_cache_size = 100
+# The time before a shard group’s end_time that the successor shard group is created.
+storage_shard_precreator_advance_period = "30m0s"
+# Interval of pre_create new shards check.
+storage_shard_precreator_check_interval = "10m0s"
+# Inform the kernel that InfluxDB intends to page in mmap’d sections of TSM files.
+storage_tsm_use_madv_willneed = false
+# Validate incoming writes to ensure keys have only valid unicode characters.
+storage_validate_keys = false
+# Enable wal.
+storage_wal_enabled = false
+# Duration a write will wait before fsyncing. A duration greater than 0 batches multiple fsync calls. This is useful for slower disks or when WAL write contention is present.
+storage_wal_fsync_delay = "0s"
+
+[vlog]
+# Enable separate series_key from values. This is optimized for SSDs.
+vlog_enabled = false
+
+# min_vlog_size is the minimum size of encoded values that should be written to vlog in writing snapshot.
+# If the encoded values's size if greater than min_vlog_size, the encoded values should be written to vlog,
+# otherwise, they will be written to the tsm file directly.
+# min_vlog_size is valid only when vlog_enabled is true.
+vlog_min_vlog_size = 0
+
+# Maximum size (in bytes) a shard’s cache can reach before it starts rejecting writes.
+vlog_index_cache_max_memory_size = 10737418240
+# Size (in bytes) at which the storage engine will snapshot the cache and write it to a TSM file to make more memory available.
+vlog_index_cache_snapshot_memory_size = 2147483648
+# Duration at which the storage engine will snapshot the cache and write it to a new TSM file if the shard hasn’t received writes or deletes.
+vlog_index_cache_snapshot_write_cold_duration = "12h0m0s"
+# Duration at which the storage engine will compact all TSM files in a shard if it hasn’t received writes or deletes.
+vlog_index_compact_full_write_cold_duration = "24h0m0s"
+
+# Maximum number of parallel snapshot compaction writer numbers. Only vlog_enabled = true, this parameters is valid.
+vlog_max_vlog_writers = 1
+# Maximum number of parallel WAL writer numbers, A value of 0 results in 50% of runtime.
+# Only vlog_enabled = true, this parameters is valid.
+vlog_max_wal_writers = 0
+# Maximum number of full and level compactions that can run concurrently. A value of 0 results in 50% of runtime.GOMAXPROCS(0) used at runtime. Any number greater than zero limits compactions to that value. This setting does not apply to cache snapshotting.
+vlog_max_concurrent_compactions = 0
+
+# A value of 0 results in 1x of runtime.
+vlog_compact_level_1_min_files = 0
+# A value of 0 results in 50% of runtime.
+vlog_compact_level_2_min_files = 0
+# A value of 0 results in 25% of runtime.
+vlog_compact_level_3_min_files = 0
+# A value of 0 results in 4x of runtime.
+vlog_compact_full_min_files = 0
+# 512MB
+vlog_level_1_max_size_per_compact = 536870912
+# 768MB
+vlog_level_2_max_size_per_compact = 805306368
+# 1 GB
+vlog_level_3_max_size_per_compact = 1073741824
+# 2 GB
+vlog_level_4_max_size_per_compact = 2147483648
+
+# Duration at which the storage engine will compact all TSM files in a shard if it hasn’t received writes or deletes.
+vlog_compact_full_write_cold_duration = "4h0m0s"
+# Rate limit (in bytes per second) that VLog compactions can write to disk.
+vlog_compact_throughput_burst = 50331648
+# Duration a write will wait before fsyncing. A duration greater than 0 batches multiple fsync calls. This is useful for slower disks or when WAL write contention is present.
+vlog_wal_fsync_delay = "0s"
+
+vlog_trace_logging_enabled = false
+
+# VLog compact planner, default or lazy
+vlog_compact_plan = "lazy"
+# Whether VLog compaction should prioritize series keys from the LRU cache.
+vlog_compact_prioritize_lru_keys = false
+# Whether to merge data for keys that are not cached in the LRU cache.
+vlog_compact_uncached_keys = true
+
+## The query engine configurations.
+[query]
+# Number of queries allowed to execute concurrently. Setting to 0 allows an unlimited number of concurrent queries.
+query_concurrency = 0

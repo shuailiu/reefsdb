@@ -1,0 +1,14 @@
+[package]
+name = "metric"
+version.workspace = true
+authors.workspace = true
+edition.workspace = true
+license.workspace = true
+
+
+
+[dependencies] # In alphabetical order
+parking_lot = { workspace = true}
+
+
+[dev-dependencies] # In alphabetical order

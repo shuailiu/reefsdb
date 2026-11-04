@@ -1,0 +1,18 @@
+[package]
+name = "executor"
+version.workspace = true
+authors.workspace = true
+edition.workspace = true
+license.workspace = true
+
+
+
+[dependencies]
+futures = { workspace = true}
+parking_lot = { workspace = true}
+snafu = { workspace = true}
+tokio = { workspace = true}
+#tokio_metrics_bridge = { path = "../tokio_metrics_bridge" }
+#tokio_watchdog = { path = "../tokio_watchdog" }
+tracing = { workspace = true }
+metric = { path = "../metric" }

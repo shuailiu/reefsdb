@@ -1,0 +1,31 @@
+[package]
+name = "query_executor"
+version.workspace = true
+authors.workspace = true
+edition.workspace = true
+license.workspace = true
+
+
+[dependencies]
+arrow = { workspace = true }
+arrow-schema.workspace = true
+arrow-array.workspace = true
+datafusion = { workspace = true }
+#futures = { workspace = true }
+#chrono = { workspace = true }
+#hashbrown = { workspace = true }
+#tokio = { workspace = true }
+#tokio-stream = { workspace = true }
+async-trait = { workspace = true }
+tracing= { workspace = true }
+
+query = { path = "../query" }
+trace = { path = "../trace" }
+metric = { path = "../metric" }
+tsdb = { path = "../tsdb" }
+internal_api = { path = "../internal_api" }
+query_df = { path = "../query_df" }
+
+
+
+[dev-dependencies]

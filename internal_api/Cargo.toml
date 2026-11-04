@@ -1,0 +1,22 @@
+[package]
+name = "internal_api"
+version.workspace = true
+authors.workspace = true
+edition.workspace = true
+license.workspace = true
+
+
+[dependencies]
+anyhow = { workspace = true }
+async-trait = { workspace = true }
+thiserror = { workspace = true }
+datafusion = { workspace = true }
+
+
+query = { path = "../query" }
+trace = { path = "../trace" }
+metric = { path = "../metric" }
+
+
+
+[dev-dependencies]

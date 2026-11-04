@@ -1,0 +1,89 @@
+[workspace]
+resolver = "3"
+members = [
+    "models", "common_util", "test_util",
+    "tsdb", "ql", "cmd/server",   "config", "coordinator",
+    "trace","metric","executor","jemalloc_stats","query","query_executor","internal_api",
+    "query_df",
+]
+# default-members = ["server"]
+[workspace.package]
+version = "0.1.0"
+authors = ["Shuai Liu <shuai.liu@live.com>"]
+edition = "2024"
+publish = false
+license = "Apache-2.0"
+
+[workspace.dependencies]
+anyhow = "1.0"
+async-trait = "0.1"
+arrow-buffer = "53.3.0"
+arrow = "58.0.0"
+arrow-array = "58.3.0"
+arrow-schema = "58.3.0"
+datafusion = "53.1.0"
+tokio-stream = "0.1.18"
+tokio = { version = "1.45", features = ["full"] }
+tokio-util = { version = "0.7" }
+datafusion-common =  "53.1.0"
+datafusion-expr =  "53.1.0"
+datafusion-physical-expr =  "53.1.0"
+datafusion-sql =  "53.1.0"
+chrono = { version = "0.4", default-features = false, features = ["std", "clock"] }
+chrono-tz = { version = "0.10" }
+hashbrown = { version = "0.14.5", features = ["serde"] }
+either = "1.15"
+humantime = "2.1"
+humantime-serde = "1.1"
+sqlparser_derive = "0.1"
+itertools = "0.14"
+jsonb = { version = "0.4.4", default-features = false }
+lazy_static = "1.4"
+promql-parser = { version = "0.7.3", features = ["ser"] }
+regex = "1.12"
+serde = { version = "1.0", features = ["derive"] }
+serde_json = { version = "1.0", features = ["float_roundtrip"] }
+serde_with = "3"
+snafu = "0.9"
+sqlparser = { version = "0.62.0", default-features = false, features = ["std", "visitor", "serde"] }
+uuid = { version = "1.17", features = ["serde", "v4", "v7", "fast-rng"] }
+
+tracing = { version = "0.1", features = ["log", "max_level_trace"] }
+parking_lot = { version = "0.12.1", features = ["serde"] }
+futures = "0.3.31"
+tikv-jemallocator = "0.5"
+tikv-jemalloc-ctl = { version = "0.5.4", features = ["use_std"] }
+thiserror = "1.0"
+# This profile optimizes for runtime performance and small binary size at the expense of longer
+# build times. It's most suitable for final release builds.
+[profile.release]
+codegen-units = 1
+lto = "fat"
+debug = false
+incremental = false
+
+[profile.dev]
+debug = true
+incremental = true
+panic = 'abort'
+
+[profile.test]
+opt-level = 0
+debug = true
+codegen-units = 16
+lto = false
+
+[profile.bench]
+debug = true
+overflow-checks = false
+
+# This profile optimizes for short build times at the expense of larger binary size and slower
+# runtime performance. It's most suitable for development iterations.
+[profile.quick-release]
+inherits = "release"
+codegen-units = 16
+lto = false
+incremental = true
+
+# [build]
+# rustflags = ["-C", "target-cpu=native"]
