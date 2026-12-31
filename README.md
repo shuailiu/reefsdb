@@ -29,6 +29,14 @@ git checkout fgcl
 cargo build --release
 ```
 
+## FGCL benchmarks
+
+The [benchmark guide](bench/README.md) covers the bundled TSBS tools, preparation
+of the CPU-Only, Google and Alibaba datasets, and write-only, write-heavy and
+query-heavy runs against ReefsDB and InfluxDB 2.x. It also lists the input
+sizes and explains how to interpret the benchmark logs.
+
 ## License
 
-ReefsDB is released under the Apache License 2.0.
+ReefsDB is released under the Apache License 2.0. The bundled TSBS tools have
+their own [MIT license](bench/bin/LICENSE).

@@ -1,0 +1,9 @@
+# Large local inputs and run artifacts
+/data/
+/results/
+*.lp
+*.part
+*.csv.gz
+machine_usage.csv
+machine_usage.tar.gz
+__pycache__/
