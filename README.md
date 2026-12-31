@@ -33,8 +33,9 @@ cargo build --release
 
 The [benchmark guide](bench/README.md) covers the bundled TSBS tools, preparation
 of the CPU-Only, Google and Alibaba datasets, and write-only, write-heavy and
-query-heavy runs against ReefsDB and InfluxDB 2.x. It also lists the input
-sizes and explains how to interpret the benchmark logs.
+query-heavy runs against ReefsDB, InfluxDB 2.x and Cassandra with Time Window
+Compaction Strategy (TWCS). All three clients use the same line protocol files.
+The guide lists input sizes and explains how to interpret the benchmark logs.
 
 ## License
 

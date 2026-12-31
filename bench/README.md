@@ -1,24 +1,28 @@
 # FGCL benchmarks
 
 Run the examples from the repository root on Linux x86-64. Use a dedicated
-benchmark instance and start each independent run with an empty data directory
-or bucket. The scripts write to a running server and never reset it.
+benchmark instance and start each independent run with an empty data directory,
+bucket or keyspace. The scripts write to a running server and never reset it.
 
 | Directory | Contents |
 | --- | --- |
-| [bin/](bin/) | TSBS generator and loaders for ReefsDB and InfluxDB 2.x, [MIT license](bin/LICENSE) and SHA-256 checksums |
+| [bin/](bin/) | TSBS generator and loaders for ReefsDB, InfluxDB 2.x and Cassandra, [MIT license](bin/LICENSE) and SHA-256 checksums |
 | [dataset/](dataset/) | Resumable trace downloads, CSV-to-line-protocol converters and CPU-Only generation |
-| [bench_scripts/](bench_scripts/) | One runner for both engines, two k6 HTTP clients and their shared random series and time selection |
+| [bench_scripts/](bench_scripts/) | Shared runner, k6 HTTP clients and the [Cassandra CQL client and schema](bench_scripts/cassandra/) |
 
 The clients require Bash 5.1+, GNU coreutils, Python 3, wget, tar and gzip.
-Install k6 on the client for mixed workloads. The scripts use JavaScript BigInt
-and k6's `--summary-export` option and were tested with k6 2.3.0. The bundled
-TSBS binaries are the integer CPU build from `greptime_tsbs/bin-integer`.
+Install k6 for mixed ReefsDB and InfluxDB runs. The HTTP clients use JavaScript
+BigInt and k6's `--summary-export` option and were tested with k6 2.3.0.
+Cassandra runs require Go 1.22+ and use the native CQL protocol.
+
+The generator and HTTP loaders come from `greptime_tsbs/bin-integer`.
 This build generates integer CPU fields and posts ReefsDB writes to `/write`.
+The archived Cassandra loader comes from `tsbs/bin/tsbs_load_cassandra` at `3434017`.
 Verify the binaries with `(cd bench/bin && sha256sum -c SHA256SUMS)`.
 
 ## Prepare the datasets
 
+Use the same LP files for all three engines.
 Choose a directory with enough space for the raw inputs and generated files.
 Allow roughly 120 GiB for all three datasets together, plus separate space
 for the database. Run only the commands for the datasets you need.
@@ -101,21 +105,55 @@ export INFLUX_TOKEN
 The loader takes its token as a command-line argument. Use a dedicated token
 on a trusted benchmark host. The runner omits the token from its summary.
 
+### Cassandra with TWCS
+
+Use a dedicated, single-node Cassandra instance with native CQL access and
+no authentication. Apply the [example schema](bench_scripts/cassandra/schema.cql)
+once on a fresh instance. It creates the `tsbs_flush` keyspace (replication
+factor 1) and two TWCS tables, `series_bigint` and `series_double`. The
+schema sets `durable_writes = false` to disable commit logging for this
+experiment. This setting can lose writes on failure.
+
+```bash
+export CASSANDRA_HOSTS=127.0.0.1:9042
+export CASSANDRA_KEYSPACE=tsbs_flush
+cqlsh 127.0.0.1 9042 -f bench/bench_scripts/cassandra/schema.cql
+```
+
+For another keyspace, use its name in both the schema and
+`CASSANDRA_KEYSPACE`. The runner only writes to existing tables.
+
+The runner builds the [Go client](bench_scripts/cassandra/cassandra_query_bench.go)
+into `bench/bin/cassandra_bench` before timing the run. The first build needs
+access to the dependencies listed in `go.mod`. The [CQL writer](bench_scripts/cassandra/load.go)
+reads the same numeric LP files as the HTTP loaders and inserts each field
+into the corresponding table using logged batches. No intermediate dataset
+is needed. CPU queries recover each host's full tag set from the first 1,000
+LP lines. Google timestamps stay relative to the Unix epoch.
+
+The original `bench/bin/tsbs_load_cassandra` is included for reference. It
+expects TSBS Cassandra CSV and closes its session before the first write
+in this build. Use `run.sh cassandra` for LP workloads. It uses the Go client
+for both writes and queries. Its throughput includes LP parsing and reflects
+this client implementation.
+
 ## Run a workload
 
-`bench/bench_scripts/run.sh ENGINE WORKLOAD FILE.lp LIMIT` consolidates the
-ReefsDB and InfluxDB write-only and mixed-load scripts. `LIMIT` counts input
-lines. Use `0` to read the entire file. The runner uses 3,000 lines per batch,
-disables request gzip and leaves database creation to the operator.
+`bench/bench_scripts/run.sh ENGINE WORKLOAD FILE.lp LIMIT` runs one workload.
+Use `reefsdb`, `influxdb` or `cassandra` for `ENGINE`. `LIMIT` counts input
+LP lines before field expansion. Use `0` to read the whole file. The HTTP
+loaders default to 3,000 lines per batch with gzip disabled. The Cassandra
+loader fixes its batch size at 100 field points. Cassandra reads and writes
+use consistency `ONE`.
 
-| Workload | TSBS write workers | k6 virtual users |
+| Workload | Write workers | Query workers (k6 virtual users or Go goroutines) |
 | --- | ---: | ---: |
 | `write-only` | 32 | 0 |
 | `write-heavy` | 24 | 8 |
 | `query-heavy` | 8 | 24 |
 
-Choose one command per fresh instance or bucket. The first example is a short
-write-only check. Mixed runs need enough input for queries to overlap writes.
+Choose one command per fresh instance, bucket or keyspace. The first example
+is a short write-only check. Mixed runs need enough input for queries to overlap writes.
 
 ```bash
 DATA="$PWD/bench/data"
@@ -127,6 +165,9 @@ bench/bench_scripts/run.sh reefsdb write-only "$CPU" 10000
 bench/bench_scripts/run.sh reefsdb write-heavy "$GOOGLE" 377285475
 bench/bench_scripts/run.sh reefsdb query-heavy "$ALIBABA" 300000000
 bench/bench_scripts/run.sh influxdb write-heavy "$CPU" 86400000
+bench/bench_scripts/run.sh cassandra write-only "$CPU" 86400000
+bench/bench_scripts/run.sh cassandra write-heavy "$GOOGLE" 377285475
+bench/bench_scripts/run.sh cassandra query-heavy "$ALIBABA" 300000000
 ```
 
 ### Historical input sizes
@@ -145,10 +186,11 @@ file to select the same prefixes as the historical experiment. A limit of
 
 ### Mixed workloads
 
-TSBS starts first. After three seconds, k6 repeatedly chooses a random series
-and a random start time at one-second resolution. The runner detects the
-dataset from the first LP measurement. Each query reads a ten-hour range,
-using the same half-open time interval for both engines.
+The writer starts first. After three seconds, the query client repeatedly chooses
+a random series and a random start time at one-second resolution. The runner
+detects the dataset from the first LP measurement. Each query reads a ten-hour
+half-open interval. The Cassandra client splits a query at UTC midnight to
+address each daily partition and measures the combined latency.
 
 | Dataset | Measurement and field | Series selector |
 | --- | --- | --- |
@@ -163,22 +205,27 @@ The runner uses the original Google time span for positive limits up to
 limit when running a separate ten-part file. Queries may cover times that
 have not yet been written.
 
-Override `WORKERS`, `BATCH_SIZE`, `K6_VUS`, `START_DELAY_SEC`, `REQUEST_TIMEOUT`
-(default `60s`) or `K6_DURATION` (default `60m`) as needed. The duration must
-outlast the load. For smaller inputs, set `START_NS` and `END_NS` to Unix
-nanoseconds covering at least one full query window. The end is exclusive.
+All targets support `WORKERS`, `START_DELAY_SEC` and `REQUEST_TIMEOUT` (default
+`60s`). For HTTP, set `BATCH_SIZE`, `K6_VUS` and `K6_DURATION`. For Cassandra,
+set `QUERY_WORKERS`, `QUERY_DURATION` and `WRITE_TIMEOUT` (default `10s`).
+The query duration defaults to `60m` and must outlast the load. For smaller
+inputs, set `START_NS` and `END_NS` to Unix nanoseconds covering at least one
+full query window. The end is exclusive.
 
 ## Read the results
 
 Each run creates a unique directory under `bench/results/` or `RESULTS_DIR`.
-The runner interrupts k6 when writes end. A k6 exit code of 105 after this
-signal is expected. An early exit of either process invalidates a mixed run.
+The runner interrupts the query client when writes end. A k6 exit code of
+105 after this signal is expected. An early exit of either process invalidates a mixed run.
 
-- `summary.log` records parameters, exit codes, TSBS rates and mixed-run
+- `summary.log` records parameters, exit codes, write rates and mixed-run
   query statistics.
-- `tsbs_load.log` reports both metrics/s and rows/s. Use metrics/s for the
-  field-point throughput. One CPU-Only line contains ten metrics. Each Google
-  or Alibaba line contains one.
+- `tsbs_load.log` reports field-point throughput in metrics/s. The HTTP loaders
+  also report rows/s. For Cassandra, `lp_lines` and `field_points` record both
+  counts. One CPU-Only line contains ten metrics. Each trace line contains one.
+- `cassandra_query.log` reports successful and failed logical queries,
+  `rows_total`, QPS, average latency (`avg`) and percentiles in milliseconds.
+  The latency statistics cover successful logical queries.
 - `k6_query.log` and `k6_summary.json` contain the mixed-run latency
   distributions. `avg_http_ms` measures the mean HTTP request duration.
   `avg_iteration_ms` includes client-side query construction and checks.
@@ -201,5 +248,4 @@ Write amplification is `(flush_bytes + compaction_bytes) / flush_bytes`,
 excluding WAL traffic. Normalized peak disk footprint is
 `max_data_dir_disk_bytes / flush_bytes`. These require engine counters and
 peak directory measurements collected separately. The clients here measure
-foreground workloads for ReefsDB and InfluxDB. The Cassandra-TWCS comparison
-uses a separate driver and data format.
+foreground workloads for ReefsDB, InfluxDB and Cassandra-TWCS.

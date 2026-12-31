@@ -7,3 +7,6 @@
 machine_usage.csv
 machine_usage.tar.gz
 __pycache__/
+
+# Locally built Cassandra benchmark client
+/bin/cassandra_bench
